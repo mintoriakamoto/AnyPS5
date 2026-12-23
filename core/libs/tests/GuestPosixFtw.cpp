@@ -157,6 +157,12 @@ int main() {
     *__error_nid_postfix() = 0;
     Require(ftw_nid_postfix("/anyps5-ftw-test", Recorder, 0) == -1);
     Require(*__error_nid_postfix() == GuestEinval);
+    *__error_nid_postfix() = 0;
+    Require(ftw_nid_postfix(nullptr, Recorder, 4) == -1);
+    Require(*__error_nid_postfix() == GuestEinval);
+    *__error_nid_postfix() = 0;
+    Require(ftw_nid_postfix(nullptr, nullptr, 1) == -1);
+    Require(*__error_nid_postfix() == GuestEinval);
 
 #ifndef _WIN32
     std::filesystem::create_symlink(root / "a.txt", root / "link");
@@ -179,7 +185,9 @@ int main() {
 #ifdef _WIN32
     PSECURITY_DESCRIPTOR owner = nullptr;
     const PACL original = DenyListing(locked.wstring(), owner);
-    const bool unreadable = true;
+    std::error_code listing;
+    { std::filesystem::directory_iterator probe(locked, listing); }
+    const bool unreadable = static_cast<bool>(listing);
 #else
     std::filesystem::permissions(locked, std::filesystem::perms::none);
     std::error_code listing;
